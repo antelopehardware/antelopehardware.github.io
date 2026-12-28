@@ -84,12 +84,12 @@ document.querySelectorAll("[data-product-catalog]").forEach((catalog) => {
 
     const loadProducts = async () => {
         try {
-            const response = await fetch(catalog.dataset.productSource);
+            let data; try { const section = grid.id.toLowerCase().includes('devon') ? 'devon' : 'total'; const apiRes = await fetch('https://script.google.com/macros/s/AKfycbxTN7qFJPF_7MbQrlXL9N5xb04pyFDTj-gvltGaNbcmHcMfpp_mLSnn-H_qBQPbdguxRQ/exec?action=products&section=' + section); data = await apiRes.json(); if (!data.ok || !Array.isArray(data.products) || data.products.length === 0) throw new Error('API 資料不正確'); } catch (e) { const response = await fetch(catalog.dataset.productSource);
             if (!response.ok) {
                 throw new Error(`商品資料載入失敗：HTTP ${response.status}`);
             }
 
-            const data = await response.json();
+            data = await response.json(); }
             if (!Array.isArray(data.categories) || !Array.isArray(data.products)) {
                 throw new Error("商品資料格式錯誤，需包含 categories 與 products 陣列。");
             }
