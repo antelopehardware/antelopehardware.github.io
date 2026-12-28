@@ -333,7 +333,7 @@
 
             filtered.forEach(p => {
                 const card = document.createElement('div');
-                card.className = 'product-card bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100 hover:shadow-lg transition-all duration-300 cursor-pointer group';
+                card.className = 'flex h-full flex-col product-card bg-white rounded-lg shadow-sm overflow-hidden border border-gray-100 hover:shadow-lg transition-all duration-300 cursor-pointer group';
                 card.onclick = () => openModal(p);
                 
                 card.innerHTML = `
@@ -343,16 +343,16 @@
                             <span class="bg-white/90 text-gray-800 px-3 py-1.5 rounded-full text-xs font-bold shadow-sm">${lang === 'zh' ? '查看細節' : 'View Details'}</span>
                         </div>
                     </div>
-                    <div class="p-4">
+                    <div class="p-4 flex flex-1 flex-col">
                         <div class="mb-1">
                             <span class="text-[10px] font-bold text-blue-600 uppercase tracking-tight">${p.categoryName[lang]}</span>
                         </div>
-                        <h3 class="font-bold text-base line-clamp-1">
+                        <h3 class="font-bold text-base line-clamp-2 min-h-[3rem]">
                             <a href="Products.html" class="text-gray-900 hover:text-blue-600 group-hover:text-blue-600 transition-colors">${p.name[lang]}</a>
                         </h3>
                     </div>
                 `;
-                grid.appendChild(card);
+                const descEl = document.createElement('p'); descEl.className = 'text-sm text-gray-600 mt-2 line-clamp-3 min-h-[3.75rem]'; descEl.textContent = p.desc ? p.desc[lang] : ''; card.children[1].appendChild(descEl); const specEl = document.createElement('ul'); specEl.className = 'text-xs text-gray-500 mt-2 space-y-1 min-h-[2rem] list-disc list-inside'; (p.specs && p.specs[lang] ? p.specs[lang].slice(0, 2) : []).forEach(function(spec) { const li = document.createElement('li'); li.className = 'truncate'; li.textContent = spec; specEl.appendChild(li); }); card.children[1].appendChild(specEl); const detailEl = document.createElement('span'); detailEl.className = 'mt-auto pt-3 text-blue-600 font-semibold text-sm'; detailEl.textContent = '…詳細'; card.children[1].appendChild(detailEl); grid.appendChild(card);
             });
         }
 
