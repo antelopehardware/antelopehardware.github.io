@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>林楊五金產品後台</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0 12px 60px;
+    font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    background: #f2f5f4; color: #1c2b28; font-size: 17px; line-height: 1.5;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; }
+  header {
+    background: #0d5c55; color: #fff; margin: 0 -12px 16px; padding: 16px;
+  }
+  header .wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+  header h1 { font-size: 22px; margin: 0; }
+  header .links a { color: #cdeee9; margin-right: 14px; font-size: 15px; }
+  button {
+    font-family: inherit; font-size: 17px; cursor: pointer;
+    border: 0; border-radius: 10px; padding: 12px 20px; min-height: 48px;
+  }
+  button:disabled { opacity: .55; cursor: wait; }
+  .btn-main { background: #0d5c55; color: #fff; font-weight: bold; }
+  .btn-green { background: #06c755; color: #fff; font-weight: bold; }
+  .btn-red { background: #d64541; color: #fff; }
+  .btn-gray { background: #e3eae8; color: #1c2b28; }
+  .btn-small { padding: 8px 14px; min-height: 44px; font-size: 16px; }
+  input, select, textarea {
+    width: 100%; font-family: inherit; font-size: 17px;
+    padding: 12px; border: 1.5px solid #b9c8c4; border-radius: 10px; background: #fff;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  label { display: block; font-weight: bold; margin: 14px 0 6px; }
+  label .hint { font-weight: normal; color: #5b6f6a; font-size: 14px; }
+  .card {
+    background: #fff; border-radius: 14px; padding: 18px; margin-bottom: 16px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .hidden { display: none !important; }
+  /* 登入 */
+  #loginBox { max-width: 420px; margin: 40px auto; }
+  #loginBox h2 { margin-top: 0; }
+  #loginBox button { width: 100%; margin-top: 16px; }
+  /* 分頁籤 */
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { background: #dce8e5; flex: 1; min-width: 100px; font-weight: bold; }
+  .tabs button.on { background: #0d5c55; color: #fff; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .toolbar input { flex: 2; min-width: 180px; }
+  .toolbar select { flex: 1; min-width: 140px; }
+  /* 產品清單 */
+  .product {
+    display: flex; gap: 14px; background: #fff; border-radius: 14px;
+    padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    align-items: flex-start;
+  }
+  .product img {
+    width: 92px; height: 92px; object-fit: cover; border-radius: 10px;
+    background: #e8efed; flex: none;
+  }
+  .product .info { flex: 1; min-width: 0; }
+  .product .name { font-size: 19px; font-weight: bold; word-break: break-word; }
+  .product .meta { color: #5b6f6a; font-size: 15px; margin: 2px 0 8px; }
+  .badge {
+    display: inline-block; padding: 2px 12px; border-radius: 999px;
+    font-size: 14px; font-weight: bold; color: #fff; vertical-align: middle;
+  }
+  .badge-draft { background: #8a9794; }
+  .badge-active { background: #1e9e57; }
+  .badge-disabled { background: #d64541; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .empty { text-align: center; color: #5b6f6a; padding: 32px 0; }
+  /* 表單 */
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 640px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .product img { width: 72px; height: 72px; }
+    .actions button { flex: 1; }
+  }
+  #imgPreview {
+    max-width: 220px; max-height: 220px; border-radius: 10px;
+    margin-top: 10px; background: #e8efed; display: block;
+  }
+  .formButtons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 22px; }
+  .formButtons button { flex: 1; min-width: 150px; }
+  #toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+    background: #1c2b28; color: #fff; padding: 14px 22px; border-radius: 12px;
+    font-size: 17px; max-width: 92vw; text-align: center; z-index: 99;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  #toast.show { opacity: 1; }
+  #toast.error { background: #b0302c; }
+  .warn {
+    background: #fff3cd; border: 1.5px solid #e3c878; border-radius: 12px;
+    padding: 14px 16px; margin-bottom: 16px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>林楊五金產品後台</h1>
+    <div class="links">
+      <!-- 部署後把試算表網址貼在 href -->
+      <a id="sheetLink" href="PASTE_GOOGLE_SHEET_URL_HERE" target="_blank" rel="noopener">開啟試算表（資料庫）</a>
+      <a href="#" id="logoutLink" class="hidden">登出</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="apiWarn" class="warn hidden">
+    ⚠️ 還沒設定 API 網址：請先照 README 部署 Apps Script，
+    再把網址填到本檔最上面的 <b>API_URL</b>。
+  </div>
+
+  <!-- 登入 -->
+  <section id="loginBox" class="card">
+    <h2>請輸入後台密碼</h2>
+    <label for="passwordInput">密碼</label>
+    <input type="password" id="passwordInput" autocomplete="current-password"
+           placeholder="輸入密碼後按登入">
+    <button class="btn-main" id="loginBtn">登入</button>
+  </section>
+
+  <!-- 主畫面 -->
+  <main id="mainBox" class="hidden">
+    <div class="tabs" id="sectionTabs">
+      <button data-section="center" class="on">產品中心</button>
+      <button data-section="total">TOTAL</button>
+      <button data-section="devon">DEVON</button>
+    </div>
+
+    <div class="toolbar">
+      <input type="search" id="searchInput" placeholder="搜尋產品名稱…">
+      <select id="statusFilter">
+        <option value="">全部狀態</option>
+        <option value="active">啟用中</option>
+        <option value="disabled">已停用</option>
+        <option value="draft">草稿</option>
+      </select>
+    </div>
+
+    <p>
+      <button class="btn-green" id="addBtn" style="width:100%">＋ 新增產品</button>
+    </p>
+
+    <div id="productList"></div>
+
+    <!-- 新增 / 編輯表單 -->
+    <section id="formBox" class="card hidden">
+      <h2 id="formTitle">新增產品</h2>
+      <input type="hidden" id="f_id">
+
+      <div class="grid2">
+        <div>
+          <label for="f_section">區域</label>
+          <select id="f_section">
+            <option value="center">產品中心</option>
+            <option value="total">TOTAL</option>
+            <option value="devon">DEVON</option>
+          </select>
+        </div>
+        <div>
+          <label for="f_brand">品牌 <span class="hint">（可空白）</span></label>
+          <input id="f_brand" placeholder="例：TOTAL、DEVON">
+        </div>
+      </div>
+
+      <label for="f_category">分類</label>
+      <div style="display:flex;gap:8px">
+        <select id="f_category" style="flex:1"></select>
+        <button type="button" class="btn-gray" id="toggleCatBtn">＋新增分類</button>
+      </div>
+      <div id="newCatBox" class="hidden">
+        <div class="grid2">
+          <div>
+            <label for="nc_id">分類代號 <span class="hint">英文小寫，例：tools</span></label>
+            <input id="nc_id" placeholder="tools">
+          </div>
+          <div>
+            <label for="nc_zh">分類中文名稱</label>
+            <input id="nc_zh" placeholder="例：手工具">
+          </div>
+        </div>
+        <label for="nc_en">分類英文名稱 <span class="hint">（可空白）</span></label>
+        <input id="nc_en" placeholder="例：Hand Tools">
+        <p><button type="button" class="btn-main" id="saveCatBtn">儲存新分類</button></p>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="f_name_zh">中文名稱 *</label>
+          <input id="f_name_zh" placeholder="例：伸縮船鉤">
+        </div>
+        <div>
+          <label for="f_name_en">英文名稱 <span class="hint">（產品中心用）</span></label>
+          <input id="f_name_en" placeholder="例：Telescopic Boat Hook">
+        </div>
+      </div>
+
+      <label for="f_desc_zh">中文介紹</label>
+      <textarea id="f_desc_zh" placeholder="產品說明、用途、規格重點…"></textarea>
+      <label for="f_desc_en">英文介紹 <span class="hint">（產品中心用，可空白）</span></label>
+      <textarea id="f_desc_en"></textarea>
+
+      <div class="grid2">
+        <div>
+          <label for="f_specs_zh">中文規格 <span class="hint">每行一項</span></label>
+          <textarea id="f_specs_zh" placeholder="長度：120cm&#10;材質：鋁合金"></textarea>
+        </div>
+        <div>
+          <label for="f_specs_en">英文規格 <span class="hint">每行一項，可空白</span></label>
+          <textarea id="f_specs_en"></textarea>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div>
+          <label for="f_price">價格 <span class="hint">空白＝不顯示價格</span></label>
+          <input id="f_price" placeholder="例：NT$350">
+        </div>
+        <div>
+          <label for="f_sort">排序 <span class="hint">數字越小越前面</span></label>
+          <input id="f_sort" type="number" value="99">
+        </div>
+      </div>
+
+      <label>產品圖片</label>
+      <input type="file" id="f_file" accept="image/*">
+      <label for="f_image">或貼上圖片網址</label>
+      <input id="f_image" placeholder="https://…">
+      <img id="imgPreview" class="hidden" alt="圖片預覽">
+      <label for="f_image_alt">圖片說明 <span class="hint">（給搜尋引擎看，可空白）</span></label>
+      <input id="f_image_alt" placeholder="例：伸縮船鉤產品圖">
+
+      <label for="f_status">狀態</label>
+      <select id="f_status">
+        <option value="draft">草稿（前台不顯示）</option>
+        <option value="active">啟用（前台顯示販售）</option>
+        <option value="disabled">停用（暫時沒庫存，前台不顯示）</option>
+      </select>
+
+      <div class="formButtons">
+        <button class="btn-gray" id="cancelBtn">取消</button>
+        <button class="btn-main" id="saveBtn">儲存</button>
+        <button class="btn-green" id="publishBtn">儲存並發布（啟用）</button>
+      </div>
+    </section>
+
+    <!-- 改密碼 -->
+    <section class="card">
+      <h2 style="margin-top:0">改密碼</h2>
+      <div class="grid2">
+        <div>
+          <label for="oldPw">舊密碼</label>
+          <input type="password" id="oldPw" autocomplete="current-password">
+        </div>
+        <div>
+          <label for="newPw">新密碼 <span class="hint">至少 6 個字元</span></label>
+          <input type="password" id="newPw" autocomplete="new-password">
+        </div>
+      </div>
+      <p><button class="btn-main" id="changePwBtn">更新密碼</button></p>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ============================================================
+ * 部署 Apps Script 後，把 Web App 網址貼在這裡（取代佔位文字）
+ * ============================================================ */
+const API_URL = 'PASTE_APPS_SCRIPT_URL_HERE';
+
+const SECTION_NAMES = { center: '產品中心', total: 'TOTAL', devon: 'DEVON' };
+const STATUS_NAMES = { draft: '草稿', active: '啟用', disabled: '停用' };
+
+let password = sessionStorage.getItem('admin_password') || '';
+let products = [];
+let categories = [];
+let currentSection = 'center';
+
+const $ = (id) => document.getElementById(id);
+
+/* ---------- API ---------- */
+async function api(payload) {
+  if (API_URL.indexOf('PASTE_') === 0) {
+    throw new Error('尚未設定 API_URL，請先照 README 部署');
+  }
+  const res = await fetch(API_URL, {
+    method: 'POST',
+    // 用 text/plain 避免 CORS preflight，內容仍是 JSON 字串
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || '操作失敗');
+  return data;
+}
+
+function toast(msg, isError) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  setTimeout(() => { t.className = ''; }, 3200);
+}
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ---------- 登入 / 登出 ---------- */
+async function login() {
+  const pw = $('passwordInput').value;
+  if (!pw) { toast('請輸入密碼', true); return; }
+  $('loginBtn').disabled = true;
+  try {
+    await api({ action: 'login', password: pw });
+    password = pw;
+    sessionStorage.setItem('admin_password', pw);
+    await enterMain();
+    toast('登入成功');
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    $('loginBtn').disabled = false;
+  }
+}
+
+async function enterMain() {
+  await loadAll();
+  $('loginBox').classList.add('hidden');
+  $('mainBox').classList.remove('hidden');
+  $('logoutLink').classList.remove('hidden');
+}
+
+function logout(ev) {
+  ev.preventDefault();
+  password = '';
+  sessionStorage.removeItem('admin_password');
+  $('mainBox').classList.add('hidden');
+  $('loginBox').classList.remove('hidden');
+  $('logoutLink').classList.add('hidden');
+  $('passwordInput').value = '';
+}
+
+async function loadAll() {
+  const data = await api({ action: 'list', password: password });
+  products = data.products || [];
+  categories = data.categories || [];
+  renderList();
+}
+
+/* ---------- 清單 ---------- */
+function categoryName(section, categoryId) {
+  const c = categories.find((x) => x.section === section && x.category_id === categoryId);
+  return c ? (c.name_zh || c.category_id) : (categoryId || '未分類');
+}
+
+function renderList() {
+  const keyword = $('searchInput').value.trim().toLowerCase();
+  const status = $('statusFilter').value;
+  const list = products.filter((p) => {
+    if (p.section !== currentSection) return false;
+    if (status && p.status !== status) return false;
+    if (keyword) {
+      const hay = ((p.name_zh || '') + ' ' + (p.name_en || '') + ' ' +
+                   categoryName(p.section, p.category_id)).toLowerCase();
+      if (hay.indexOf(keyword) === -1) return false;
+    }
+    return true;
+  });
+
+  if (!list.length) {
+    $('productList').innerHTML =
+      '<div class="empty">這個區域還沒有符合條件的產品。<br>按上方「＋ 新增產品」開始建置。</div>';
+    return;
+  }
+
+  $('productList').innerHTML = list.map((p) => {
+    const toggleBtn = p.status === 'active'
+      ? '<button class="btn-red btn-small" data-act="disable" data-id="' + esc(p.id) + '">停用</button>'
+      : '<button class="btn-green btn-small" data-act="enable" data-id="' + esc(p.id) + '">啟用</button>';
+    const img = p.image
+      ? '<img src="' + esc(p.image) + '" alt="' + esc(p.image_alt || p.name_zh) + '">'
+      : '<img alt="無圖片">';
+    return '<div class="product">' + img +
+      '<div class="info">' +
+        '<div class="name">' + esc(p.name_zh || p.name_en || '(未命名)') + ' ' +
+          '<span class="badge badge-' + esc(p.status) + '">' + esc(STATUS_NAMES[p.status] || p.status) + '</span></div>' +
+        '<div class="meta">' + esc(categoryName(p.section, p.category_id)) +
+          (p.price ? '｜' + esc(p.price) : '') + '</div>' +
+        '<div class="actions">' + toggleBtn +
+          '<button class="btn-main btn-small" data-act="edit" data-id="' + esc(p.id) + '">編輯</button>' +
+          '<button class="btn-gray btn-small" data-act="delete" data-id="' + esc(p.id) + '">刪除</button>' +
+        '</div>' +
+      '</div></div>';
+  }).join('');
+}
+
+async function onListClick(ev) {
+  const btn = ev.target.closest('button[data-act]');
+  if (!btn) return;
+  const id = btn.dataset.id;
+  const product = products.find((p) => p.id === id);
+  try {
+    if (btn.dataset.act === 'edit') {
+      openForm(product);
+    } else if (btn.dataset.act === 'delete') {
+      const name = product ? (product.name_zh || product.name_en) : id;
+      if (!confirm('確定要刪除「' + name + '」嗎？\n刪除後無法復原。\n（只是暫時沒庫存的話，用「停用」就好）')) return;
+      await api({ action: 'delete', password: password, id: id });
+      toast('已刪除');
+      await loadAll();
+    } else if (btn.dataset.act === 'enable' || btn.dataset.act === 'disable') {
+      const status = btn.dataset.act === 'enable' ? 'active' : 'disabled';
+      btn.disabled = true;
+      await api({ action: 'setStatus', password: password, id: id, status: status });
+      toast(status === 'active' ? '已啟用，前台開始顯示' : '已停用，前台不再顯示');
+      await loadAll();
+    }
+  } catch (e) {
+    toast(e.message, true);
+    btn.disabled = false;
+  }
+}
+
+/* ---------- 表單 ---------- */
+function fillCategoryOptions(section, selectedId) {
+  const opts = categories
+    .filter((c) => c.section === section)
+    .map((c) => '<option value="' + esc(c.category_id) + '"' +
+      (c.category_id === selectedId ? ' selected' : '') + '>' +
+      esc(c.name_zh || c.category_id) + '</option>');
+  $('f_category').innerHTML = opts.length
+    ? opts.join('')
+    : '<option value="">（尚無分類，請先新增）</option>';
+}
+
+function openForm(product) {
+  const p = product || {
+    id: '', section: currentSection,
+    brand: currentSection === 'total' ? 'TOTAL' : (currentSection === 'devon' ? 'DEVON' : ''),
+    category_id: '', name_zh: '', name_en: '',
+    description_zh: '', description_en: '', specs_zh: '', specs_en: '',
+    price: '', image: '', image_alt: '', status: 'draft', sort: 99
+  };
+  $('formTitle').textContent = p.id ? '編輯產品' : '新增產品（' + SECTION_NAMES[p.section] + '）';
+  $('f_id').value = p.id || '';
+  $('f_section').value = p.section;
+  $('f_brand').value = p.brand || '';
+  fillCategoryOptions(p.section, p.category_id);
+  $('f_name_zh').value = p.name_zh || '';
+  $('f_name_en').value = p.name_en || '';
+  $('f_desc_zh').value = p.description_zh || '';
+  $('f_desc_en').value = p.description_en || '';
+  $('f_specs_zh').value = p.specs_zh || '';
+  $('f_specs_en').value = p.specs_en || '';
+  $('f_price').value = p.price || '';
+  $('f_sort').value = (p.sort == null ? 99 : p.sort);
+  $('f_image').value = p.image || '';
+  $('f_image_alt').value = p.image_alt || '';
+  $('f_status').value = p.status || 'draft';
+  $('f_file').value = '';
+  updatePreview();
+  $('newCatBox').classList.add('hidden');
+  $('formBox').classList.remove('hidden');
+  $('formBox').scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeForm() {
+  $('formBox').classList.add('hidden');
+}
+
+function collectForm(statusOverride) {
+  return {
+    id: $('f_id').value,
+    section: $('f_section').value,
+    brand: $('f_brand').value.trim(),
+    category_id: $('f_category').value,
+    name_zh: $('f_name_zh').value.trim(),
+    name_en: $('f_name_en').value.trim(),
+    description_zh: $('f_desc_zh').value.trim(),
+    description_en: $('f_desc_en').value.trim(),
+    specs_zh: $('f_specs_zh').value.trim(),
+    specs_en: $('f_specs_en').value.trim(),
+    price: $('f_price').value.trim(),
+    image: $('f_image').value.trim(),
+    image_alt: $('f_image_alt').value.trim(),
+    status: statusOverride || $('f_status').value,
+    sort: Number($('f_sort').value) || 99
+  };
+}
+
+async function saveProduct(publish) {
+  const product = collectForm(publish ? 'active' : null);
+  if (!product.name_zh && !product.name_en) {
+    toast('產品名稱至少要填中文或英文', true);
+    return;
+  }
+  $('saveBtn').disabled = true;
+  $('publishBtn').disabled = true;
+  try {
+    await api({ action: 'save', password: password, product: product });
+    toast(publish ? '已儲存並發布，前台開始顯示' : '已儲存');
+    closeForm();
+    currentSection = product.section;
+    syncTabs();
+    await loadAll();
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    $('saveBtn').disabled = false;
+    $('publishBtn').disabled = false;
+  }
+}
+
+/* ---------- 分類 ---------- */
+async function saveCategory() {
+  const section = $('f_section').value;
+  const category = {
+    section: section,
+    category_id: $('nc_id').value.trim(),
+    name_zh: $('nc_zh').value.trim(),
+    name_en: $('nc_en').value.trim(),
+    sort: 99
+  };
+  if (!category.category_id || !category.name_zh) {
+    toast('分類代號和中文名稱都要填', true);
+    return;
+  }
+  try {
+    await api({ action: 'saveCategory', password: password, category: category });
+    const data = await api({ action: 'list', password: password });
+    categories = data.categories || [];
+    products = data.products || [];
+    fillCategoryOptions(section, category.category_id);
+    $('newCatBox').classList.add('hidden');
+    $('nc_id').value = $('nc_zh').value = $('nc_en').value = '';
+    toast('分類已新增');
+    renderList();
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+/* ---------- 圖片 ---------- */
+function updatePreview() {
+  const url = $('f_image').value.trim();
+  if (url) {
+    $('imgPreview').src = url;
+    $('imgPreview').classList.remove('hidden');
+  } else {
+    $('imgPreview').classList.add('hidden');
+  }
+}
+
+function onFileChosen() {
+  const file = $('f_file').files[0];
+  if (!file) return;
+  if (file.size > 8 * 1024 * 1024) {
+    toast('圖片太大了，請用 8MB 以下的圖片', true);
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = async () => {
+    try {
+      toast('圖片上傳中…');
+      const data = await api({
+        action: 'uploadImage',
+        password: password,
+        filename: file.name,
+        mimeType: file.type || 'image/jpeg',
+        base64: reader.result // data URL，後端會自動去掉前綴
+      });
+      $('f_image').value = data.url;
+      updatePreview();
+      toast('圖片已上傳');
+    } catch (e) {
+      toast('圖片上傳失敗：' + e.message, true);
+    }
+  };
+  reader.readAsDataURL(file);
+}
+
+/* ---------- 改密碼 ---------- */
+async function changePassword() {
+  const oldPw = $('oldPw').value;
+  const newPw = $('newPw').value;
+  if (!oldPw || !newPw) { toast('舊密碼和新密碼都要填', true); return; }
+  try {
+    await api({ action: 'changePassword', password: password, oldPassword: oldPw, newPassword: newPw });
+    password = newPw;
+    sessionStorage.setItem('admin_password', newPw);
+    $('oldPw').value = $('newPw').value = '';
+    toast('密碼已更新');
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+/* ---------- 事件綁定 ---------- */
+function syncTabs() {
+  document.querySelectorAll('#sectionTabs button').forEach((b) => {
+    b.classList.toggle('on', b.dataset.section === currentSection);
+  });
+}
+
+$('loginBtn').addEventListener('click', login);
+$('passwordInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
+$('logoutLink').addEventListener('click', logout);
+$('sectionTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-section]');
+  if (!btn) return;
+  currentSection = btn.dataset.section;
+  syncTabs();
+  closeForm();
+  renderList();
+});
+$('searchInput').addEventListener('input', renderList);
+$('statusFilter').addEventListener('change', renderList);
+$('productList').addEventListener('click', onListClick);
+$('addBtn').addEventListener('click', () => openForm(null));
+$('cancelBtn').addEventListener('click', closeForm);
+$('saveBtn').addEventListener('click', () => saveProduct(false));
+$('publishBtn').addEventListener('click', () => saveProduct(true));
+$('f_section').addEventListener('change', () => fillCategoryOptions($('f_section').value, ''));
+$('toggleCatBtn').addEventListener('click', () => $('newCatBox').classList.toggle('hidden'));
+$('saveCatBtn').addEventListener('click', saveCategory);
+$('f_file').addEventListener('change', onFileChosen);
+$('f_image').addEventListener('input', updatePreview);
+$('changePwBtn').addEventListener('click', changePassword);
+
+/* ---------- 啟動 ---------- */
+if (API_URL.indexOf('PASTE_') === 0) {
+  $('apiWarn').classList.remove('hidden');
+} else if (password) {
+  // 同一個瀏覽器分頁重新整理時，自動用已存密碼進入
+  enterMain().catch(() => {
+    sessionStorage.removeItem('admin_password');
+    password = '';
+  });
+}
+</script>
+</body>
+</html>
