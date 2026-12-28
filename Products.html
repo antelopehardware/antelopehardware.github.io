@@ -162,7 +162,7 @@
                     
                     <div class="mt-8">
                         <a id="inquiryLink" href="mailto:antelopehw@outlook.com,service@tunghai.tw" class="inline-block bg-blue-600 text-white px-8 py-3 rounded-lg font-bold hover:bg-blue-700 transition w-full text-center">
-                            <i class="fas fa-paper-plane mr-2"></i> <span data-key="inquireQuote">立即詢問報價</span>
+                            <i class="fas fa-paper-plane mr-2"></i> <span data-key="inquireQuote">立即詢問報價</span></a>                         <a id="lineInquiryLink" href="https://line.me/R/oaMessage/@602dlrjj/?" target="_blank" rel="noopener noreferrer" class="inline-block bg-[#06C755] hover:bg-[#05b34c] text-white px-8 py-3 rounded-lg font-bold transition w-full text-center mt-3"><i class="fab fa-line mr-2"></i> <span data-key="lineInquire">用 LINE 詢問此產品</span>
                         </a>
                     </div>
                 </div>
@@ -212,7 +212,7 @@
             powerTools: '電動工具',
             fasteners: '螺絲緊固件',
             safetyGear: '工業安全用品',
-            inquireQuote: '立即詢問報價',
+            inquireQuote: '立即詢問報價', lineInquire: '用 LINE 詢問此產品',
             footerAddress: '臺中市清水區吳厝里和睦路三段250號1樓',
                 toggleButton: 'English',
             toggleButtonMobile: 'English',
@@ -239,7 +239,7 @@
             powerTools: 'Power Tools',
             fasteners: 'Fasteners',
             safetyGear: 'Safety Gear',
-            inquireQuote: 'Inquire for Quote',
+            inquireQuote: 'Inquire for Quote', lineInquire: 'Ask on LINE about this product',
             footerAddress: '1F, No. 250, Sec. 3, Hemu Rd., Wucuo Li, Qingshui Dist., Taichung City',
                 toggleButton: '中文',
             toggleButtonMobile: '中文',
@@ -268,7 +268,7 @@
             'powerTools': document.querySelector('[data-key="powerTools"]'),
             'fasteners': document.querySelector('[data-key="fasteners"]'),
             'safetyGear': document.querySelector('[data-key="safetyGear"]'),
-            'inquireQuote': document.querySelector('[data-key="inquireQuote"]'),
+            'inquireQuote': document.querySelector('[data-key="inquireQuote"]'), 'lineInquire': document.querySelector('[data-key="lineInquire"]'),
             'footerAddress': document.querySelector('[data-key="footerAddress"]'),
             'toggleButton': document.getElementById('lang-btn-desktop'),
             'toggleButtonMobile': document.getElementById('lang-btn-mobile'),
@@ -389,7 +389,7 @@
             }
             inquiryLink.href = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(bodyTemplate)}`;
 
-            modal.classList.remove('hidden');
+            const lineMessage = lang === 'zh' ? `您好，我想詢問「${product.name[lang]}」的價格與庫存，謝謝！` : `Hello, I would like to ask about the price and availability of "${product.name[lang]}". Thank you!`;                 document.getElementById('lineInquiryLink').href = `https://line.me/R/oaMessage/@602dlrjj/?${encodeURIComponent(lineMessage)}`;                 modal.classList.remove('hidden');
             document.body.classList.add('modal-active');
         }
 
