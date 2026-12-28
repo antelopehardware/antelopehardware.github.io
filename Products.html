@@ -415,14 +415,14 @@
                 }
             }
             
-            const PRODUCT_API_URL = 'https://script.google.com/macros/s/AKfycbxTN7qFJPF_7MbQrlXL9N5xb04pyFDTj-gvltGaNbcmHcMfpp_mLSnn-H_qBQPbdguxRQ/exec'; async function loadCenterData() { try { const res = await fetch(PRODUCT_API_URL + '?action=products&section=center'); const data = await res.json(); if (!data.ok || !Array.isArray(data.products) || data.products.length === 0) throw new Error('API 資料不正確'); return data; } catch (e) { const res = await fetch('products.json'); return res.json(); } }
-            loadCenterData()
+            const PRODUCT_API_URL = 'https://script.google.com/macros/s/AKfycbxTN7qFJPF_7MbQrlXL9N5xb04pyFDTj-gvltGaNbcmHcMfpp_mLSnn-H_qBQPbdguxRQ/exec'; function applyCenterData(data) { products = data.products; const filterBar = document.getElementById('filter-buttons'); (data.categories || []).forEach(cat => { if (!filterBar.querySelector(`[onclick="filterProducts('${cat.id}')"]`)) { const btn = document.createElement('button'); btn.className = 'filter-btn bg-white text-gray-700 hover:bg-blue-100 px-5 py-2 rounded-full shadow-sm transition text-sm sm:text-base'; btn.textContent = (cat.name && cat.name.zh) ? cat.name.zh : cat.id; btn.onclick = () => filterProducts(cat.id); filterBar.appendChild(btn); } }); renderProducts(); } async function fetchCenterData() { try { const res = await fetch(PRODUCT_API_URL + '?action=products&section=center'); const data = await res.json(); if (!data.ok || !Array.isArray(data.products) || data.products.length === 0) throw new Error('API 資料不正確'); try { localStorage.setItem('productsCache_center', JSON.stringify(data)); } catch (e) {} return data; } catch (e) { const res = await fetch('products.json'); return res.json(); } }
+            let cachedCenter = null; try { cachedCenter = JSON.parse(localStorage.getItem('productsCache_center') || 'null'); } catch (e) {} if (cachedCenter && cachedCenter.products) { applyCenterData(cachedCenter); fetchCenterData().then(fresh => { if (JSON.stringify(fresh.products) !== JSON.stringify(cachedCenter.products)) applyCenterData(fresh); }).catch(error => console.error('Error loading products:', error)); } else { document.getElementById('product-grid').innerHTML = '<p class="col-span-full text-center text-gray-500 py-16">產品載入中，請稍候…</p>'; fetchCenterData().then(applyCenterData).catch(error => console.error('Error loading products:', error)); }
                 
-                .then(data => {
+                /*
                     products = data.products;                     const filterBar = document.getElementById('filter-buttons');                     (data.categories || []).forEach(cat => {                         if (!filterBar.querySelector(`[onclick="filterProducts('${cat.id}')"]`)) {                             const btn = document.createElement('button');                             btn.className = 'filter-btn bg-white text-gray-700 hover:bg-blue-100 px-5 py-2 rounded-full shadow-sm transition text-sm sm:text-base';                             btn.textContent = (cat.name && cat.name.zh) ? cat.name.zh : cat.id;                             btn.onclick = () => filterProducts(cat.id);                             filterBar.appendChild(btn);                         }                     });
                     renderProducts();
                 })
-                .catch(error => console.error('Error loading products:', error));
+                */
         });
     </script>
 
