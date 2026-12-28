@@ -239,6 +239,7 @@ function saveProduct_(input) {
     return { ok: false, error: '產品名稱至少要填中文或英文其中一個' };
   }
   if (VALID_STATUSES.indexOf(p.status) === -1) p.status = 'draft';
+  autoTranslate_(p);
   if (!p.id) p.id = generateId_(p.section);
   p.updated_at = new Date().toISOString();
 
@@ -495,4 +496,13 @@ function bySort_(a, b) {
   var diff = toNumber_(a.sort, 99) - toNumber_(b.sort, 99);
   if (diff !== 0) return diff;
   return String(a.name_zh || '').localeCompare(String(b.name_zh || ''), 'zh-Hant');
+}
+
+/** 英文欄位空白時，自動把中文翻譯成英文（使用者有填就不覆蓋）。 */
+function autoTranslate_(p) {
+  try {
+    if (!p.name_en && p.name_zh) p.name_en = LanguageApp.translate(p.name_zh, 'zh-TW', 'en');
+    if (!p.description_en && p.description_zh) p.description_en = LanguageApp.translate(p.description_zh, 'zh-TW', 'en');
+    if (!p.specs_en && p.specs_zh) p.specs_en = LanguageApp.translate(p.specs_zh, 'zh-TW', 'en');
+  } catch (e) { /* 翻譯失敗不擋儲存，英文留空白 */ }
 }
