@@ -129,6 +129,28 @@ function doGet(e) {
 }
 
 function publicProducts_(section, format) {
+  var cache = CacheService.getScriptCache();
+  var cacheKey = 'products_' + section + '_' + format;
+  var cached = cache.get(cacheKey);
+  if (cached) {
+    try { return JSON.parse(cached); } catch (e) { /* 快取損壞就重抓 */ }
+  }
+  var result = buildPublicProducts_(section, format);
+  try { cache.put(cacheKey, JSON.stringify(result), 600); } catch (e) { }
+  return result;
+}
+
+function clearProductCache_() {
+  var cache = CacheService.getScriptCache();
+  var keys = [];
+  VALID_SECTIONS.forEach(function (section) {
+    keys.push('products_' + section + '_center');
+    keys.push('products_' + section + '_brand');
+  });
+  cache.removeAll(keys);
+}
+
+function buildPublicProducts_(section, format) {
   var categories = readRows_(sheet_(CATEGORIES_SHEET), CATEGORY_HEADERS)
     .filter(function (c) { return c.section === section; })
     .sort(bySort_);
@@ -251,6 +273,7 @@ function saveProduct_(input) {
   } else {
     sheet.appendRow(values);
   }
+  clearProductCache_();
   return { ok: true, product: p, message: '已儲存' };
 }
 
@@ -260,6 +283,7 @@ function deleteProduct_(id) {
   var rowIndex = findRowIndex_(sheet, PRODUCT_HEADERS, 'id', String(id));
   if (rowIndex < 0) return { ok: false, error: '找不到這項產品' };
   sheet.deleteRow(rowIndex);
+  clearProductCache_();
   return { ok: true, message: '已刪除' };
 }
 
@@ -274,6 +298,7 @@ function setStatus_(id, status) {
   sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('status') + 1).setValue(status);
   sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('updated_at') + 1)
     .setValue(new Date().toISOString());
+  clearProductCache_();
   return { ok: true, id: String(id), status: status, message: '狀態已更新' };
 }
 
@@ -304,6 +329,7 @@ function saveCategory_(input) {
   } else {
     sheet.appendRow(values);
   }
+  clearProductCache_();
   return { ok: true, category: c, message: '分類已儲存' };
 }
 
