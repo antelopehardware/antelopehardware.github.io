@@ -82,9 +82,9 @@ document.querySelectorAll("[data-product-catalog]").forEach((catalog) => {
         render();
     });
 
-    const loadProducts = async () => {
+    const loadProducts = async () => { status.textContent = '產品載入中，請稍候…';
         try {
-            let data; try { const section = grid.id.toLowerCase().includes('devon') ? 'devon' : 'total'; const apiRes = await fetch('https://script.google.com/macros/s/AKfycbxTN7qFJPF_7MbQrlXL9N5xb04pyFDTj-gvltGaNbcmHcMfpp_mLSnn-H_qBQPbdguxRQ/exec?action=products&section=' + section); data = await apiRes.json(); if (!data.ok || !Array.isArray(data.products) || data.products.length === 0) throw new Error('API 資料不正確'); } catch (e) { const response = await fetch(catalog.dataset.productSource);
+            const section = grid.id.toLowerCase().includes('devon') ? 'devon' : 'total'; const cacheKey = 'productsCache_' + section; const fetchFresh = async () => { try { const apiRes = await fetch('https://script.google.com/macros/s/AKfycbxTN7qFJPF_7MbQrlXL9N5xb04pyFDTj-gvltGaNbcmHcMfpp_mLSnn-H_qBQPbdguxRQ/exec?action=products&section=' + section); const fresh = await apiRes.json(); if (!fresh.ok || !Array.isArray(fresh.products) || fresh.products.length === 0) throw new Error('API 資料不正確'); try { localStorage.setItem(cacheKey, JSON.stringify(fresh)); } catch (e) {} return fresh; } catch (e) { const response = await fetch(catalog.dataset.productSource); if (!response.ok) throw new Error(`商品資料載入失敗：HTTP ${response.status}`); return response.json(); } }; let data = null; try { data = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch (e) {} if (data && data.products) { fetchFresh().then(fresh => { if (JSON.stringify(fresh.products) !== JSON.stringify(data.products)) location.reload(); }).catch(() => {}); } else { data = await fetchFresh(); } if (false) { const response = await fetch(catalog.dataset.productSource);
             if (!response.ok) {
                 throw new Error(`商品資料載入失敗：HTTP ${response.status}`);
             }
