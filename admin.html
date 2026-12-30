@@ -106,8 +106,6 @@
   <div class="wrap">
     <h1>林楊五金產品後台</h1>
     <div class="links">
-      <!-- 部署後把試算表網址貼在 href -->
-      <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1CqdXD-AoCpIuonuzj4QgTYSu9vhELhOrTAbpsvqbgm4/edit" target="_blank" rel="noopener">開啟試算表（資料庫）</a>
       <a href="#" id="logoutLink" class="hidden">登出</a>
     </div>
   </div>
@@ -231,7 +229,7 @@
         </div>
       </div>
 
-      <label>產品圖片</label>
+      <label>產品圖片 <span class="hint">（單張上限 8MB）</span></label>
       <input type="file" id="f_file" accept="image/*">
       <label for="f_image">或貼上圖片網址</label>
       <input id="f_image" placeholder="https://…">
