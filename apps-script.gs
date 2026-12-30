@@ -21,7 +21,7 @@ var PRODUCT_HEADERS = [
   'id', 'section', 'brand', 'category_id',
   'name_zh', 'name_en', 'description_zh', 'description_en',
   'specs_zh', 'specs_en', 'price', 'image', 'image_alt',
-  'status', 'sort', 'updated_at'
+  'status', 'sort', 'updated_at', 'in_stock'
 ];
 
 var CATEGORY_HEADERS = ['section', 'category_id', 'name_zh', 'name_en', 'sort'];
@@ -179,7 +179,8 @@ function buildPublicProducts_(section, format) {
           img: p.image,
           desc: { zh: p.description_zh, en: p.description_en },
           specs: { zh: splitLines_(p.specs_zh), en: splitLines_(p.specs_en) },
-          price: p.price
+          price: p.price,
+          inStock: isInStock_(p)
         };
       })
     };
@@ -199,7 +200,8 @@ function buildPublicProducts_(section, format) {
         description: p.description_zh,
         image: p.image,
         imageAlt: p.image_alt || p.name_zh,
-        price: p.price
+        price: p.price,
+        inStock: isInStock_(p)
       };
     })
   };
@@ -234,6 +236,7 @@ function doPost(e) {
       case 'save':           return json_(withLock_(function () { return saveProduct_(body.product || body); }));
       case 'delete':         return json_(withLock_(function () { return deleteProduct_(body.id); }));
       case 'setStatus':      return json_(withLock_(function () { return setStatus_(body.id, body.status); }));
+      case 'setInStock':     return json_(withLock_(function () { return setInStock_(body.id, body.in_stock); }));
       case 'saveCategory':   return json_(withLock_(function () { return saveCategory_(body.category || body); }));
       case 'deleteCategory': return json_(withLock_(function () { return deleteCategory_(body.section, body.category_id); }));
       case 'uploadImage':    return json_(withLock_(function () { return uploadImage_(body); }));
@@ -265,7 +268,7 @@ function saveProduct_(input) {
   if (!p.id) p.id = generateId_(p.section);
   p.updated_at = new Date().toISOString();
 
-  var sheet = sheet_(PRODUCTS_SHEET);
+  var sheet = ensureSheet_(PRODUCTS_SHEET, PRODUCT_HEADERS);
   var rowIndex = findRowIndex_(sheet, PRODUCT_HEADERS, 'id', p.id);
   var values = PRODUCT_HEADERS.map(function (h) { return p[h]; });
   if (rowIndex > 0) {
@@ -300,6 +303,24 @@ function setStatus_(id, status) {
     .setValue(new Date().toISOString());
   clearProductCache_();
   return { ok: true, id: String(id), status: status, message: '狀態已更新' };
+}
+
+function isInStock_(p) {
+  var v = String((p && p.in_stock) || '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'yes';
+}
+
+function setInStock_(id, inStock) {
+  if (!id) return { ok: false, error: '缺少產品 id' };
+  var sheet = ensureSheet_(PRODUCTS_SHEET, PRODUCT_HEADERS);
+  var rowIndex = findRowIndex_(sheet, PRODUCT_HEADERS, 'id', String(id));
+  if (rowIndex < 0) return { ok: false, error: '找不到這項產品' };
+  var value = (inStock === true || String(inStock).toLowerCase() === 'true' || String(inStock) === '1') ? '1' : '';
+  sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('in_stock') + 1).setValue(value);
+  sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('updated_at') + 1)
+    .setValue(new Date().toISOString());
+  clearProductCache_();
+  return { ok: true, id: String(id), in_stock: value, message: value ? '已標示現貨' : '已取消現貨標示' };
 }
 
 function saveCategory_(input) {
@@ -415,6 +436,16 @@ function ensureSheet_(name, headers) {
   if (!sheet) sheet = ss.insertSheet(name);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(headers);
+  } else {
+    // 既有分頁補上新欄位表頭（只加在最後，不動既有欄位順序與資料）
+    var existing = sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), 1)).getValues()[0]
+      .map(function (h) { return String(h).trim(); });
+    headers.forEach(function (h) {
+      if (existing.indexOf(h) === -1) {
+        sheet.getRange(1, existing.length + 1).setValue(h);
+        existing.push(h);
+      }
+    });
   }
   return sheet;
 }
@@ -498,6 +529,7 @@ function normalizeProduct_(input) {
   });
   p.sort = toNumber_(input.sort, 99);
   p.price = (input.price == null) ? '' : String(input.price).trim();
+  p.in_stock = (input.in_stock === true || String(input.in_stock).toLowerCase() === 'true' || String(input.in_stock) === '1') ? '1' : '';
   return p;
 }
 

@@ -99,6 +99,9 @@
     background: #fff3cd; border: 1.5px solid #e3c878; border-radius: 12px;
     padding: 14px 16px; margin-bottom: 16px;
   }
+  .badge-instock { background: #e6f4ea; color: #137333; border: 1px solid #34a853; }
+  .instock-check { display: flex; align-items: center; gap: 8px; font-size: 16px; margin: 14px 0 4px; cursor: pointer; }
+  .instock-check input { width: 20px; height: 20px; }
 </style>
 </head>
 <body>
@@ -237,11 +240,13 @@
       <label for="f_image_alt">圖片說明 <span class="hint">（給搜尋引擎看，可空白）</span></label>
       <input id="f_image_alt" placeholder="例：伸縮船鉤產品圖">
 
+      <label class="instock-check"><input type="checkbox" id="f_in_stock"> 現貨 <span class="hint">（勾選後前台產品卡顯示「現貨」標籤；未勾選不顯示任何標籤）</span></label>
+
       <label for="f_status">狀態</label>
       <select id="f_status">
         <option value="draft">草稿（前台不顯示）</option>
-        <option value="active">啟用（前台顯示販售）</option>
-        <option value="disabled">停用（暫時沒庫存，前台不顯示）</option>
+        <option value="active">啟用（前台顯示）</option>
+        <option value="disabled">停用（前台不顯示）</option>
       </select>
 
       <div class="formButtons">
@@ -385,6 +390,10 @@ function renderList() {
   }
 
   $('productList').innerHTML = list.map((p) => {
+    const inStock = (p.in_stock === '1' || String(p.in_stock).toLowerCase() === 'true');
+    const stockBtn = inStock
+      ? '<button class="btn-gray btn-small" data-act="stock-off" data-id="' + esc(p.id) + '">取消現貨</button>'
+      : '<button class="btn-green btn-small" data-act="stock-on" data-id="' + esc(p.id) + '">標示現貨</button>';
     const toggleBtn = p.status === 'active'
       ? '<button class="btn-red btn-small" data-act="disable" data-id="' + esc(p.id) + '">停用</button>'
       : '<button class="btn-green btn-small" data-act="enable" data-id="' + esc(p.id) + '">啟用</button>';
@@ -394,10 +403,11 @@ function renderList() {
     return '<div class="product">' + img +
       '<div class="info">' +
         '<div class="name">' + esc(p.name_zh || p.name_en || '(未命名)') + ' ' +
-          '<span class="badge badge-' + esc(p.status) + '">' + esc(STATUS_NAMES[p.status] || p.status) + '</span></div>' +
+          '<span class="badge badge-' + esc(p.status) + '">' + esc(STATUS_NAMES[p.status] || p.status) + '</span>' +
+          (inStock ? ' <span class="badge badge-instock">現貨</span>' : '') + '</div>' +
         '<div class="meta">' + esc(categoryName(p.section, p.category_id)) +
           (p.price ? '｜' + esc(p.price) : '') + '</div>' +
-        '<div class="actions">' + toggleBtn +
+        '<div class="actions">' + stockBtn + toggleBtn +
           '<button class="btn-main btn-small" data-act="edit" data-id="' + esc(p.id) + '">編輯</button>' +
           '<button class="btn-gray btn-small" data-act="delete" data-id="' + esc(p.id) + '">刪除</button>' +
         '</div>' +
@@ -418,6 +428,12 @@ async function onListClick(ev) {
       if (!confirm('確定要刪除「' + name + '」嗎？\n刪除後無法復原。\n（只是暫時沒庫存的話，用「停用」就好）')) return;
       await api({ action: 'delete', password: password, id: id });
       toast('已刪除');
+      await loadAll();
+    } else if (btn.dataset.act === 'stock-on' || btn.dataset.act === 'stock-off') {
+      const on = btn.dataset.act === 'stock-on';
+      btn.disabled = true;
+      await api({ action: 'setInStock', password: password, id: id, in_stock: on });
+      toast(on ? '已標示現貨，前台顯示現貨標籤' : '已取消現貨標示');
       await loadAll();
     } else if (btn.dataset.act === 'enable' || btn.dataset.act === 'disable') {
       const status = btn.dataset.act === 'enable' ? 'active' : 'disabled';
@@ -450,7 +466,7 @@ function openForm(product) {
     brand: currentSection === 'total' ? 'TOTAL' : (currentSection === 'devon' ? 'DEVON' : ''),
     category_id: '', name_zh: '', name_en: '',
     description_zh: '', description_en: '', specs_zh: '', specs_en: '',
-    price: '', image: '', image_alt: '', status: 'draft', sort: 99
+    price: '', image: '', image_alt: '', status: 'draft', sort: 99, in_stock: ''
   };
   $('formTitle').textContent = p.id ? '編輯產品' : '新增產品（' + SECTION_NAMES[p.section] + '）';
   $('f_id').value = p.id || '';
@@ -468,6 +484,7 @@ function openForm(product) {
   $('f_image').value = p.image || '';
   $('f_image_alt').value = p.image_alt || '';
   $('f_status').value = p.status || 'draft';
+  $('f_in_stock').checked = (p.in_stock === '1' || String(p.in_stock).toLowerCase() === 'true');
   $('f_file').value = '';
   updatePreview();
   $('newCatBox').classList.add('hidden');
@@ -495,6 +512,7 @@ function collectForm(statusOverride) {
     image: $('f_image').value.trim(),
     image_alt: $('f_image_alt').value.trim(),
     status: statusOverride || $('f_status').value,
+    in_stock: $('f_in_stock').checked ? '1' : '',
     sort: Number($('f_sort').value) || 99
   };
 }
