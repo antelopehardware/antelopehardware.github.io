@@ -284,5 +284,5 @@ height: 35px;
 }
 </style>
 
-<script>(function(){function apply(){var en=localStorage.getItem('lang')==='en';document.querySelectorAll('[data-zh][data-en]').forEach(function(el){var v=en?el.getAttribute('data-en'):el.getAttribute('data-zh');if(el.textContent!==v)el.textContent=v;});if(en)document.title='About Us | Antelope Hardware';}apply();document.addEventListener('click',function(){setTimeout(apply,50);});new MutationObserver(function(){apply();}).observe(document.body,{childList:true,subtree:true});})();</script></body>
+<script>(function(){function apply(){var en=localStorage.getItem('lang')==='en';document.querySelectorAll('[data-zh][data-en]').forEach(function(el){var v=en?el.getAttribute('data-en'):el.getAttribute('data-zh');if(el.innerHTML!==v)el.innerHTML=v;});if(en)document.title='About Us | Antelope Hardware';}apply();document.addEventListener('click',function(){setTimeout(apply,50);});new MutationObserver(function(){apply();}).observe(document.body,{childList:true,subtree:true});})();</script></body>
 </html>
