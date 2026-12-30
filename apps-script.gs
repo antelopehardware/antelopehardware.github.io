@@ -270,12 +270,18 @@ function saveProduct_(input) {
 
   var sheet = ensureSheet_(PRODUCTS_SHEET, PRODUCT_HEADERS);
   var rowIndex = findRowIndex_(sheet, PRODUCT_HEADERS, 'id', p.id);
+  var oldImage = '';
+  if (rowIndex > 0) {
+    oldImage = String(sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('image') + 1).getValue() || '');
+  }
   var values = PRODUCT_HEADERS.map(function (h) { return p[h]; });
   if (rowIndex > 0) {
     sheet.getRange(rowIndex, 1, 1, PRODUCT_HEADERS.length).setValues([values]);
   } else {
     sheet.appendRow(values);
   }
+  // 換圖時把舊圖移到雲端硬碟垃圾桶，避免佔空間（其他產品還在用同一張就不刪）
+  if (oldImage && oldImage !== p.image) trashImageIfUnused_(sheet, oldImage);
   clearProductCache_();
   return { ok: true, product: p, message: '已儲存' };
 }
@@ -285,7 +291,9 @@ function deleteProduct_(id) {
   var sheet = sheet_(PRODUCTS_SHEET);
   var rowIndex = findRowIndex_(sheet, PRODUCT_HEADERS, 'id', String(id));
   if (rowIndex < 0) return { ok: false, error: '找不到這項產品' };
+  var oldImage = String(sheet.getRange(rowIndex, PRODUCT_HEADERS.indexOf('image') + 1).getValue() || '');
   sheet.deleteRow(rowIndex);
+  if (oldImage) trashImageIfUnused_(sheet, oldImage);
   clearProductCache_();
   return { ok: true, message: '已刪除' };
 }
@@ -364,6 +372,37 @@ function deleteCategory_(section, categoryId) {
     }
   }
   return { ok: false, error: '找不到這個分類' };
+}
+
+// 從圖片網址取出 Drive 檔案 id（支援 thumbnail?id= 與 /file/d/ 兩種格式）
+function driveFileIdFromUrl_(url) {
+  var s = String(url || '');
+  var m = s.match(/[?&]id=([-\w]{10,})/) || s.match(/\/file\/d\/([-\w]{10,})/);
+  return m ? m[1] : '';
+}
+
+// 舊圖若沒有其他產品在用、且位於產品圖片資料夾，就移到垃圾桶（30天內可還原）
+function trashImageIfUnused_(sheet, imageUrl) {
+  try {
+    var fileId = driveFileIdFromUrl_(imageUrl);
+    if (!fileId) return;
+    var imgCol = PRODUCT_HEADERS.indexOf('image') + 1;
+    var lastRow = sheet.getLastRow();
+    if (lastRow > 1) {
+      var urls = sheet.getRange(2, imgCol, lastRow - 1, 1).getValues();
+      for (var i = 0; i < urls.length; i++) {
+        if (driveFileIdFromUrl_(urls[i][0]) === fileId) return; // 還有產品在用
+      }
+    }
+    var file = DriveApp.getFileById(fileId);
+    var folderId = imageFolder_().getId();
+    var parents = file.getParents();
+    var inFolder = false;
+    while (parents.hasNext()) {
+      if (parents.next().getId() === folderId) { inFolder = true; break; }
+    }
+    if (inFolder) file.setTrashed(true);
+  } catch (e) { /* 刪舊圖失敗不影響儲存 */ }
 }
 
 function uploadImage_(body) {
